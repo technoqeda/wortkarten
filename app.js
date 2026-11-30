@@ -1,6 +1,8 @@
 // Wortkarten: same rules as the iOS version.
 const MAX_ATTEMPTS = 5;
-const CHAPTERS = 5; // cards from chapters 1..CHAPTERS are shown; raise to open the next chapter
+// Open chapters per part: 1 = textbook glossary, 2 = extra phrases/sentences.
+const OPEN = { 1: 5, 2: 0 };
+const isOpen = c => c && c.ch <= (OPEN[c.part] || 0);
 const SAVE_KEY = 'wortkarten.state.v1';
 const $ = id => document.getElementById(id);
 
@@ -18,7 +20,7 @@ const enKey = (e, hint) => normalize(e) + '|' + (hint || '');
 
 // All cards are indexed (so answer checking sees every variant), only open chapters are shown.
 function buildDeck(list) {
-  cards = list.filter(c => c.ch <= CHAPTERS);
+  cards = list.filter(isOpen);
   for (const c of list) {
     byId[c.id] = c;
     for (const d of c.de) (deIndex[normalize(d)] ||= []).push(c.id);
@@ -59,7 +61,7 @@ function nextCard() {
   const pick = (id, pending = false) => { lastCardId = id; fromPending = pending; return [byId[id], dir]; };
 
   // 1. A card that was answered wrong and is due again.
-  const i = state.pending.findIndex(p => p.dueStep <= state.step && p.cardId !== lastCardId && byId[p.cardId]?.ch <= CHAPTERS);
+  const i = state.pending.findIndex(p => p.dueStep <= state.step && p.cardId !== lastCardId && isOpen(byId[p.cardId]));
   if (i >= 0) return pick(state.pending.splice(i, 1)[0].cardId, true);
 
   const unseen = cards.filter(c => prog(c.id).seen === 0);
