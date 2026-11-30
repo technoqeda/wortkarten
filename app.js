@@ -15,8 +15,8 @@ function normalize(s) {
   return t.trim();
 }
 
-let cards = [], byId = {}, deIndex = {}, enIndex = {};
-const enKey = (e, hint) => normalize(e) + '|' + (hint || '');
+let cards = [], byId = {}, deIndex = {}, ruIndex = {};
+const ruKey = (r, hint) => normalize(r).toLowerCase().replace(/ё/g, 'е') + '|' + (hint || '');
 
 // All cards are indexed (so answer checking sees every variant), only open chapters are shown.
 function buildDeck(list) {
@@ -24,27 +24,27 @@ function buildDeck(list) {
   for (const c of list) {
     byId[c.id] = c;
     for (const d of c.de) (deIndex[normalize(d)] ||= []).push(c.id);
-    for (const e of c.en) (enIndex[enKey(e, c.hint)] ||= []).push(c.id);
+    for (const r of c.ru) (ruIndex[ruKey(r, c.hint)] ||= []).push(c.id);
   }
 }
 
 // Accepted answers: the card's own variants plus variants of every card with the same prompt.
 function accepted(card, dir) {
-  const ids = new Set(dir === 'enToDe'
-    ? (enIndex[enKey(card.en[0], card.hint)] || []) : (deIndex[normalize(card.de[0])] || []));
+  const ids = new Set(dir === 'ruToDe'
+    ? (ruIndex[ruKey(card.ru[0], card.hint)] || []) : (deIndex[normalize(card.de[0])] || []));
   ids.add(card.id);
   const res = new Set();
-  for (const id of ids) for (const a of (dir === 'enToDe' ? byId[id].de : byId[id].en)) res.add(key(a, dir));
+  for (const id of ids) for (const a of (dir === 'ruToDe' ? byId[id].de : byId[id].ru)) res.add(key(a, dir));
   return res;
 }
-// Commas are optional. German answers keep case; English answers ignore case.
+// Commas are optional. German answers keep case; Russian answers ignore case and treat ё as е.
 const key = (s, dir) => {
   const t = normalize(s).replace(/\s*,\s*/g, ' ').trim();
-  return dir === 'enToDe' ? t : t.toLowerCase();
+  return dir === 'ruToDe' ? t : t.toLowerCase().replace(/ё/g, 'е');
 };
 const isCorrect = (input, card, dir) => accepted(card, dir).has(key(input, dir));
-const prompt = (card, dir) => dir === 'enToDe' ? card.en[0] : card.de[0];
-const answer = (card, dir) => dir === 'enToDe' ? card.de[0] : card.en[0];
+const prompt = (card, dir) => dir === 'ruToDe' ? card.ru[0] : card.de[0];
+const answer = (card, dir) => dir === 'ruToDe' ? card.de[0] : card.ru[0];
 
 // ---- Progress ----
 let state = { progress: {}, pending: [], step: 0 };
@@ -57,7 +57,7 @@ let lastCardId = null, fromPending = false;
 
 function nextCard() {
   state.step += 1;
-  const dir = Math.random() < 0.5 ? 'enToDe' : 'deToEn';
+  const dir = Math.random() < 0.5 ? 'ruToDe' : 'deToRu';
   const pick = (id, pending = false) => { lastCardId = id; fromPending = pending; return [byId[id], dir]; };
 
   // 1. A card that was answered wrong and is due again.
@@ -111,7 +111,7 @@ const input = $('answer');
 
 function showHome() {
   $('study').hidden = true; $('home').hidden = false;
-  $('learned').textContent = `Learned: ${learnedCount()} of ${cards.length}`;
+  $('learned').textContent = `Выучено: ${learnedCount()} из ${cards.length}`;
 }
 
 function showStudy() {
@@ -126,13 +126,13 @@ function setMsg(text, color) {
 function next() {
   [card, dir] = nextCard();
   phase = 'answering'; left = MAX_ATTEMPTS; hadMistake = false; known = false;
-  $('dir').textContent = dir === 'enToDe' ? 'Translate into German' : 'Translate into English';
+  $('dir').textContent = dir === 'ruToDe' ? 'Переведи на немецкий' : 'Переведи на русский';
   $('prompt').textContent = prompt(card, dir);
-  const showHint = dir === 'enToDe' && card.hint;
+  const showHint = dir === 'ruToDe' && card.hint;
   $('hint').hidden = !showHint; $('hint').textContent = showHint ? `(${card.hint})` : '';
   input.value = '';
   setMsg('');
-  $('action').textContent = 'Check'; $('action').classList.remove('ok');
+  $('action').textContent = 'Проверить'; $('action').classList.remove('ok');
   $('skip').hidden = false; $('known').hidden = false; $('show').hidden = false;
   input.focus();
 }
@@ -146,20 +146,20 @@ function skip() {
 function submit() {
   if (phase === 'correct') { next(); return; }
   if (!normalize(input.value)) { input.focus(); return; }
-  const right = `Correct answer:\n${answer(card, dir)}\nType it in`;
+  const right = `Правильный ответ:\n${answer(card, dir)}\nВведи его`;
   if (isCorrect(input.value, card, dir)) {
     if (known) markLearned(card.id); else record(card.id, !hadMistake);
     phase = 'correct'; $('known').hidden = true; $('show').hidden = true;
-    setMsg('Correct', 'green');
-    $('action').textContent = 'Next'; $('action').classList.add('ok');
+    setMsg('Верно', 'green');
+    $('action').textContent = 'Дальше'; $('action').classList.add('ok');
     $('skip').hidden = true;
   } else if (phase === 'answering') {
     hadMistake = true; left -= 1;
-    if (left > 0) setMsg(`Wrong. Attempts left: ${left}`, 'red');
+    if (left > 0) setMsg(`Неверно. Осталось попыток: ${left}`, 'red');
     else { phase = 'mustRetype'; setMsg(right, 'orange'); $('show').hidden = true; }
     input.value = '';
   } else {
-    setMsg('Wrong. ' + right, 'orange');
+    setMsg('Неверно. ' + right, 'orange');
     input.value = '';
   }
   input.focus();
@@ -173,14 +173,14 @@ $('skip').addEventListener('click', skip);
 $('known').addEventListener('pointerdown', e => e.preventDefault()); // keep keyboard open
 $('known').addEventListener('click', () => {
   known = true; phase = 'mustRetype'; $('known').hidden = true; $('show').hidden = true;
-  setMsg(`Correct answer:\n${answer(card, dir)}\nType it in`, 'orange');
+  setMsg(`Правильный ответ:\n${answer(card, dir)}\nВведи его`, 'orange');
   input.value = ''; input.focus();
 });
 // "Show": counts as one wrong answer, shows the answer; it still has to be typed in.
 $('show').addEventListener('pointerdown', e => e.preventDefault()); // keep keyboard open
 $('show').addEventListener('click', () => {
   hadMistake = true; phase = 'mustRetype'; $('known').hidden = true; $('show').hidden = true;
-  setMsg(`Correct answer:\n${answer(card, dir)}\nType it in`, 'orange');
+  setMsg(`Правильный ответ:\n${answer(card, dir)}\nВведи его`, 'orange');
   input.value = ''; input.focus();
 });
 $('close').addEventListener('click', () => { input.blur(); showHome(); });

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -46,23 +46,23 @@
 <body>
 
 <div id="home">
-  <p id="learned">Loading…</p>
-  <button class="primary" id="start" disabled>Start</button>
+  <p id="learned">Загрузка…</p>
+  <button class="primary" id="start" disabled>Начать</button>
 </div>
 
 <div id="study" hidden>
-  <div class="bar"><button class="link" id="close">Close</button><button class="link" id="skip">Skip</button></div>
+  <div class="bar"><button class="link" id="close">Закрыть</button><button class="link" id="skip">Пропустить</button></div>
   <div class="dir" id="dir"></div>
   <div class="prompt" id="prompt"></div>
   <div class="hint" id="hint" hidden></div>
   <form id="form" autocomplete="off">
-    <input id="answer" type="text" placeholder="Answer" autocomplete="off" autocorrect="off"
+    <input id="answer" type="text" placeholder="Ответ" autocomplete="off" autocorrect="off"
            autocapitalize="off" spellcheck="false" enterkeyhint="done">
   </form>
   <p class="msg" id="msg" hidden></p>
-  <button class="primary" id="action">Check</button>
-  <button class="secondary" id="show">Show</button>
-  <button class="secondary" id="known">Learned</button>
+  <button class="primary" id="action">Проверить</button>
+  <button class="secondary" id="show">Показать</button>
+  <button class="secondary" id="known">Выучено</button>
 </div>
 
 <script src="app.js"></script>
