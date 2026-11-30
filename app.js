@@ -1,7 +1,7 @@
 // Wortkarten: same rules as the iOS version.
 const MAX_ATTEMPTS = 5;
 // Open chapters per part: 1 = textbook glossary, 2 = extra phrases/sentences.
-const OPEN = { 1: 5, 2: 0 };
+const OPEN = { 1: 7, 2: 0 };
 const isOpen = c => c && c.ch <= (OPEN[c.part] || 0);
 const SAVE_KEY = 'wortkarten.state.v1';
 const $ = id => document.getElementById(id);
